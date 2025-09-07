@@ -77,28 +77,37 @@ class DoubaoProvider implements AIProvider {
 
   private async callDoubaoAPI(prompt: string, file: any, apiKey: string): Promise<any> {
     try {
-      // 豆包API端点 (需要根据实际API文档调整)
+      // 豆包API端点 - 使用您的Doubao-Seed-1.6-vision模型
       const apiUrl = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
       
-      // 构建请求数据
+      // 获取豆包端点ID (如果在前端设置了的话)
+      const doubaoEndpoint = (globalThis as any).doubaoEndpoint || 'doubao-seed-1.6-vision-250815';
+      
+      // 构建请求数据 - 根据豆包API规格
       const requestData = {
-        model: 'doubao-pro-4k', // 根据实际模型调整
+        model: doubaoEndpoint, // 使用配置的端点ID或默认模型
         messages: [
+          {
+            role: 'system',
+            content: '你是一个专业的文件分析助手，能够根据文件名、类型等信息分析文件内容和用途，并提供合理的文件命名建议。请以JSON格式返回分析结果。'
+          },
           {
             role: 'user',
             content: prompt
           }
         ],
-        temperature: 0.3,
-        max_tokens: 500
+        temperature: 0.7,
+        max_tokens: 1000,
+        top_p: 0.9
       };
       
-      // 发起API请求
+      // 发起API请求 - 豆包API格式
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
         body: JSON.stringify(requestData)
       });

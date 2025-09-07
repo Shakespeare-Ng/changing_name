@@ -220,26 +220,59 @@ app.get('/', (c) => {
                     <i class="fas fa-brain text-purple-600 mr-2"></i>
                     AI模型设置
                 </h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">选择AI服务</label>
-                        <select id="aiProvider" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">请选择AI服务提供商</option>
-                            <option value="doubao">豆包 (Doubao) - 字节跳动</option>
-                            <option value="qwen">通义千问 - 阿里云</option>
-                            <option value="wenxin">文心一言 - 百度</option>
-                            <option value="glm4v">GLM-4V - 智谱AI</option>
-                            <option value="claude">Claude - Anthropic</option>
-                        </select>
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">选择AI服务</label>
+                            <select id="aiProvider" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">请选择AI服务提供商</option>
+                                <option value="doubao">豆包 (Doubao) - 字节跳动 ⚠️ 需要推理端点</option>
+                                <option value="qwen">通义千问 - 阿里云 🌟 推荐</option>
+                                <option value="wenxin">文心一言 - 百度</option>
+                                <option value="glm4v">GLM-4V - 智谱AI</option>
+                                <option value="claude">Claude - Anthropic</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">API密钥</label>
+                            <input 
+                                type="password" 
+                                id="apiKey" 
+                                placeholder="输入您的API密钥"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">API密钥</label>
-                        <input 
-                            type="password" 
-                            id="apiKey" 
-                            placeholder="输入您的API密钥"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
+                    
+                    <!-- 豆包特殊配置区域 -->
+                    <div id="doubaoConfig" class="hidden">
+                        <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                            <div class="flex items-start">
+                                <i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-2"></i>
+                                <div class="flex-1">
+                                    <h4 class="font-semibold text-yellow-800 mb-2">豆包API需要额外配置</h4>
+                                    <p class="text-sm text-yellow-700 mb-3">
+                                        豆包API需要在火山引擎控制台创建推理端点才能使用。您已有API密钥，但还需要：
+                                    </p>
+                                    <ol class="text-sm text-yellow-700 list-decimal list-inside space-y-1 mb-3">
+                                        <li>访问 <a href="https://console.volcengine.com/ark/region:ark+cn-beijing/endpoint" target="_blank" class="underline">火山引擎控制台</a></li>
+                                        <li>创建推理端点，选择 Doubao-Seed-1.6-vision 模型</li>
+                                        <li>获取推理端点ID (格式: ep-xxxxxx-xxxxx)</li>
+                                        <li>在下方输入端点ID</li>
+                                    </ol>
+                                    <div class="mt-3">
+                                        <label class="block text-sm font-medium text-yellow-800 mb-2">推理端点ID (可选)</label>
+                                        <input 
+                                            type="text" 
+                                            id="doubaoEndpoint" 
+                                            placeholder="ep-20241205xxxxxx-xxxxx"
+                                            class="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 bg-white"
+                                        >
+                                        <p class="text-xs text-yellow-600 mt-1">如果没有端点ID，系统将使用默认配置（可能无法正常工作）</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="mt-4 space-y-3">
@@ -249,7 +282,14 @@ app.get('/', (c) => {
                             API密钥仅用于此次会话，不会被存储。建议使用豆包或通义千问获得更好的中文处理效果。
                         </p>
                     </div>
-                    <div class="flex justify-end">
+                    <div class="flex justify-between items-center">
+                        <button 
+                            onclick="useDoubaoTestConfig()" 
+                            class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
+                        >
+                            <i class="fas fa-magic mr-1"></i>
+                            使用豆包测试配置
+                        </button>
                         <button 
                             id="testApiBtn" 
                             class="px-4 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
@@ -321,6 +361,7 @@ app.get('/', (c) => {
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+        <script src="/static/test-config.js"></script>
         <script src="/static/app.js"></script>
     </body>
     </html>

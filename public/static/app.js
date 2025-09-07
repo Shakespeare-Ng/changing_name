@@ -277,6 +277,17 @@ class AIFileOrganizer {
             return;
         }
         
+        // 如果是豆包，检查并设置端点ID
+        if (aiProvider === 'doubao') {
+            const doubaoEndpoint = document.getElementById('doubaoEndpoint');
+            if (doubaoEndpoint && doubaoEndpoint.value.trim()) {
+                window.doubaoEndpoint = doubaoEndpoint.value.trim();
+                console.log('使用豆包端点ID:', window.doubaoEndpoint);
+            } else {
+                this.showMessage('⚠️ 豆包API需要推理端点ID。将使用默认配置尝试连接，可能会失败。', 'error');
+            }
+        }
+        
         const testBtn = document.getElementById('testApiBtn');
         testBtn.disabled = true;
         testBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>测试中...';
@@ -444,8 +455,16 @@ class AIFileOrganizer {
 const fileOrganizer = new AIFileOrganizer();
 
 // 监听AI设置变化
-document.getElementById('aiProvider').addEventListener('change', () => {
+document.getElementById('aiProvider').addEventListener('change', (e) => {
     fileOrganizer.updateButtonStates();
+    
+    // 显示/隐藏豆包特殊配置
+    const doubaoConfig = document.getElementById('doubaoConfig');
+    if (e.target.value === 'doubao') {
+        doubaoConfig.classList.remove('hidden');
+    } else {
+        doubaoConfig.classList.add('hidden');
+    }
 });
 
 document.getElementById('apiKey').addEventListener('input', () => {
