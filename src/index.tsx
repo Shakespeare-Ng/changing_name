@@ -105,6 +105,57 @@ app.get('/api/download/:sessionId', async (c) => {
   }
 })
 
+// AI API测试端点
+app.post('/api/test-ai', async (c) => {
+  try {
+    const { aiProvider, apiKey } = await c.req.json()
+    
+    if (!aiProvider || !apiKey) {
+      return c.json({ error: '请提供AI服务提供商和API密钥' }, 400)
+    }
+
+    // 创建测试文件
+    const testFile = {
+      name: 'test_screenshot.png',
+      type: 'image/png',
+      size: 1024000
+    }
+
+    const { AIServiceManager } = await import('./services/aiService')
+    const aiManager = new AIServiceManager()
+    
+    console.log(`测试${aiProvider} API连接...`)
+    const startTime = Date.now()
+    
+    try {
+      const results = await aiManager.analyzeFiles([testFile], aiProvider, apiKey)
+      const endTime = Date.now()
+      const processingTime = endTime - startTime
+      
+      return c.json({
+        success: true,
+        message: `${aiProvider} API测试成功`,
+        processingTime: processingTime,
+        testResult: results[0],
+        isRealAPI: processingTime > 500 // 如果处理时间大于500ms，很可能是真实API调用
+      })
+    } catch (apiError) {
+      const endTime = Date.now()
+      const processingTime = endTime - startTime
+      
+      return c.json({
+        success: false,
+        message: `${aiProvider} API测试失败`,
+        error: apiError.message,
+        processingTime: processingTime,
+        suggestion: '请检查API密钥是否正确，或者API服务是否可用'
+      }, 400)
+    }
+  } catch (error) {
+    return c.json({ error: 'AI API测试失败: ' + error.message }, 500)
+  }
+})
+
 // 主页
 app.get('/', (c) => {
   return c.html(`
@@ -191,11 +242,22 @@ app.get('/', (c) => {
                         >
                     </div>
                 </div>
-                <div class="mt-4 p-3 bg-blue-50 rounded-lg">
-                    <p class="text-sm text-blue-700">
-                        <i class="fas fa-info-circle mr-1"></i>
-                        API密钥仅用于此次会话，不会被存储。建议使用豆包或通义千问获得更好的中文处理效果。
-                    </p>
+                <div class="mt-4 space-y-3">
+                    <div class="p-3 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-blue-700">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            API密钥仅用于此次会话，不会被存储。建议使用豆包或通义千问获得更好的中文处理效果。
+                        </p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button 
+                            id="testApiBtn" 
+                            class="px-4 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <i class="fas fa-flask mr-1"></i>
+                            测试API连接
+                        </button>
+                    </div>
                 </div>
             </div>
 

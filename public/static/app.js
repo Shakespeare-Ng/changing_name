@@ -15,6 +15,7 @@ class AIFileOrganizer {
         const analyzeBtn = document.getElementById('analyzeBtn');
         const renameBtn = document.getElementById('renameBtn');
         const downloadBtn = document.getElementById('downloadBtn');
+        const testApiBtn = document.getElementById('testApiBtn');
         
         // 文件拖拽功能
         dropArea.addEventListener('click', () => fileInput.click());
@@ -29,6 +30,7 @@ class AIFileOrganizer {
         analyzeBtn.addEventListener('click', this.analyzeFiles.bind(this));
         renameBtn.addEventListener('click', this.renameFiles.bind(this));
         downloadBtn.addEventListener('click', this.downloadFiles.bind(this));
+        testApiBtn.addEventListener('click', this.testAIConnection.bind(this));
     }
     
     handleDragOver(e) {
@@ -173,12 +175,30 @@ class AIFileOrganizer {
             this.showProgress('文件上传完成，开始AI分析...', 30);
             
             // 然后进行AI分析
+            this.showProgress('正在调用AI API进行深度分析...', 50);
+            console.log('发送AI分析请求:', { provider: aiProvider, fileCount: uploadResponse.data.files.length });
+            
+            // 记录开始时间，用于验证是否真正调用了API
+            const startTime = Date.now();
+            
             const analysisResponse = await axios.post('/api/analyze', {
                 files: uploadResponse.data.files,
                 aiProvider: aiProvider,
                 apiKey: apiKey
             });
             
+            // 记录结束时间
+            const endTime = Date.now();
+            const processingTime = endTime - startTime;
+            
+            console.log('AI分析完成，耗时:', processingTime + 'ms');
+            
+            // 如果处理时间过短（小于500ms），很可能没有真正调用API
+            if (processingTime < 500) {
+                this.showMessage(`⚠️ 处理时间过短(${processingTime}ms)，可能未真正调用AI API。请检查API配置。`, 'error');
+            }
+            
+            console.log('AI分析响应:', analysisResponse.data);
             this.analysisResult = analysisResponse.data.result;
             this.showProgress('AI分析完成！', 100);
             
@@ -247,6 +267,50 @@ class AIFileOrganizer {
             this.showMessage('下载失败: ' + (error.response?.data?.error || error.message), 'error');
         }
     }
+
+    async testAIConnection() {
+        const aiProvider = document.getElementById('aiProvider').value;
+        const apiKey = document.getElementById('apiKey').value.trim();
+        
+        if (!aiProvider || !apiKey) {
+            this.showMessage('请先选择AI服务提供商并输入API密钥', 'error');
+            return;
+        }
+        
+        const testBtn = document.getElementById('testApiBtn');
+        testBtn.disabled = true;
+        testBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>测试中...';
+        
+        try {
+            console.log(`开始测试${aiProvider} API连接...`);
+            
+            const response = await axios.post('/api/test-ai', {
+                aiProvider: aiProvider,
+                apiKey: apiKey
+            });
+            
+            const result = response.data;
+            console.log('AI API测试结果:', result);
+            
+            if (result.success) {
+                const message = `✅ ${aiProvider} API连接成功！\n处理时间: ${result.processingTime}ms\n${result.isRealAPI ? '✅ 检测到真实API调用' : '⚠️ 处理时间较短，可能是模拟响应'}`;
+                this.showMessage(message, 'success');
+                
+                // 在控制台显示测试结果
+                console.log('AI分析测试结果:', result.testResult);
+            } else {
+                this.showMessage(`❌ ${aiProvider} API连接失败: ${result.error}\n${result.suggestion || ''}`, 'error');
+            }
+            
+        } catch (error) {
+            console.error('API测试失败:', error);
+            const errorMsg = error.response?.data?.error || error.message;
+            this.showMessage(`❌ API测试失败: ${errorMsg}`, 'error');
+        } finally {
+            testBtn.disabled = false;
+            testBtn.innerHTML = '<i class="fas fa-flask mr-1"></i>测试API连接';
+        }
+    }
     
     displayAnalysisResult() {
         const resultArea = document.getElementById('resultArea');
@@ -296,6 +360,16 @@ class AIFileOrganizer {
                                             <div class="mt-2">
                                                 <span class="text-xs">标签: </span>
                                                 ${file.tags.map(tag => `<span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-1">${tag}</span>`).join('')}
+                                            </div>
+                                        ` : ''}
+                                        ${file.confidence ? `
+                                            <div class="mt-2">
+                                                <span class="text-xs">分析置信度: </span>
+                                                <span class="inline-block px-2 py-1 rounded text-xs ${
+                                                    file.confidence > 0.8 ? 'bg-green-100 text-green-800' :
+                                                    file.confidence > 0.6 ? 'bg-yellow-100 text-yellow-800' :
+                                                    'bg-red-100 text-red-800'
+                                                }">${Math.round(file.confidence * 100)}%</span>
                                             </div>
                                         ` : ''}
                                     </div>
